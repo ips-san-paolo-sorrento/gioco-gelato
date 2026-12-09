@@ -39,6 +39,12 @@ button:focus-visible{outline:4px solid var(--mi);outline-offset:3px}
 .mrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}.mrow>span{font-weight:800;font-size:clamp(17px,1.6vw,21px)}
 .teams{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
 .teams span{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:3px solid var(--line);border-radius:999px;padding:6px 16px 6px 8px;font-family:Fredoka,sans-serif;font-weight:600;font-size:clamp(18px,1.7vw,22px)}
+.trow{display:flex;gap:10px;align-items:center;max-width:480px;margin-bottom:12px}
+.trow input{flex:1;width:100%;font:inherit;font-size:20px;font-weight:700;padding:10px 14px;min-height:52px;border:3px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
+.trow input:focus-visible{outline:4px solid var(--mi);outline-offset:2px}
+.dice{flex:none;width:52px;height:52px;border-radius:14px;background:var(--card);border:3px solid var(--line);font-size:26px;padding:0}
+.tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;max-width:760px}
+@media(max-width:720px){.tgrid{grid-template-columns:1fr}}
 .hint{margin:0 0 18px;font-weight:700;max-width:46ch}
 .curlink{display:inline-block;margin-top:14px;font-weight:800;color:var(--ink);text-underline-offset:4px;font-size:clamp(17px,1.6vw,20px);padding:8px 0}
 .rec{margin-top:16px;font-weight:800;color:var(--sub)}
@@ -53,10 +59,11 @@ button:focus-visible{outline:4px solid var(--mi);outline-offset:3px}
     <p class="lead">Avete assaggiato due gelati. Ora scoprite quanto ne sapete di quello che c'è dentro una pallina.</p>
     <ul class="rules"><li><b class="dur">60</b> secondi</li><li>Più risposte giuste possibile</li><li>Ogni errore: <b>−3 s</b></li><li>Ogni risposta giusta: una pallina in più!</li></ul>
     <div class="mrow"><span>Modalità</span><button class="pill" id="mSolo" aria-pressed="true">Gioco singolo</button><button class="pill" id="mTeam" aria-pressed="false">Sfida a squadre</button></div>
+    <div id="soloBox"><label class="trow"><span class="dot"></span><input id="pname" maxlength="20" placeholder="Il tuo nome (facoltativo)" aria-label="Il tuo nome, facoltativo" autocomplete="off"><button type="button" class="dice" id="pdice" aria-label="Nome a caso">🎲</button></label></div>
     <div id="teamBox" class="hide">
       <div class="mrow"><span>Quante squadre?</span><button class="pill" data-n="2">2</button><button class="pill" data-n="3">3</button><button class="pill" data-n="4">4</button></div>
-      <div class="teams" id="teams"></div>
-      <p class="hint">Le squadre si alternano: una domanda a testa. Ognuna ha i suoi <span class="dur">60</span> secondi, che scorrono solo durante il proprio turno. Vince chi fa più palline.</p>
+      <div class="tgrid" id="teams"></div>
+      <p class="hint">Tocca un nome per cambiarlo, oppure 🎲 per un nome a caso. Le squadre si alternano: una domanda a testa. Ognuna ha i suoi <span class="dur">60</span> secondi, che scorrono solo durante il proprio turno. Vince chi fa più palline.</p>
     </div>
     <div class="mrow"><span>Durata</span><button class="pill" data-d="60" aria-pressed="true">60 secondi</button><button class="pill" data-d="90" aria-pressed="false">90 secondi</button></div>
     <button class="go" id="start">Via!</button>
@@ -131,7 +138,10 @@ button:focus-visible{outline:4px solid var(--mi);outline-offset:3px}
 .sc.new{animation:drop .45s cubic-bezier(.3,1.4,.5,1)}
 @keyframes drop{from{transform:translateY(-220px)}}
 .count{font-family:Fredoka,sans-serif;font-weight:700;font-size:clamp(44px,5vw,72px);line-height:1}
-.quit{position:fixed;top:10px;right:10px;z-index:5;font-size:15px;min-height:44px;padding:6px 16px;opacity:.75}
+.quit{position:fixed;bottom:12px;left:12px;z-index:5;font-size:15px;min-height:44px;padding:6px 16px;opacity:.75}
+#game.teammode{grid-template-columns:200px minmax(0,1fr) 250px}
+.tcard .tn{white-space:normal!important;line-height:1.1;overflow-wrap:anywhere}
+@media(max-width:900px){.quit{bottom:auto;left:auto;top:10px;right:10px}#game.teammode{grid-template-columns:1fr 1fr}}
 @media(max-width:900px){#game{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;padding-top:60px}.mid{grid-column:1/-1;order:3}.side{flex-direction:row;justify-content:center}#melt{max-width:70px}.tower{display:none}.secs,.count{font-size:52px}}
 @media(max-width:900px){.teammode .side:last-child{grid-column:1/-1;order:2}.teammode .who{display:none!important}.tcard{padding:6px 10px}.tcard b{font-size:24px}}
 @media(max-width:620px){.qc{grid-template-columns:1fr;padding:16px}.ill{max-width:110px;justify-self:center}.ans{grid-template-columns:1fr}.ans button{min-height:58px}#qt{font-size:24px}}
@@ -335,6 +345,9 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let TOT=60000;const PEN=3000;
 const TC=[["Fragola","#ff7fa3"],["Pistacchio","#8cc56a"],["Limone","#f2c81f"],["Mirtillo","#6f7fe6"]];
+const FUN=['Cono Volante','Pallina Ribelle','Cialda Croccante','Sorbetto Sprint','Panna Montata','Granita Turbo','Stracciatella','Coppa Gigante','Fiordilatte','Brioche col Tuppo','Cucchiaino d\'Oro','Nocciola Ninja','Limone Lampo','Mirtillo Matto','Gelato Galattico','Cristallo di Ghiaccio'];
+const funName=old=>{let n;do{n=FUN[Math.floor(Math.random()*FUN.length)]}while(n===old);return n};
+let tnames=TC.map(t=>t[0]);
 let mode='solo',nT=2,teams=[],ti=0,order=[],pos=0,endT=0,tick=null,busy=false,running=false,timers=[];
 // Solo punteggi numerici, salvati solo su questo dispositivo: nessun nome, nessun invio online.
 let board=[];try{board=JSON.parse(localStorage.getItem('gelatoPunteggi')||'[]').filter(n=>typeof n==='number')}catch(e){board=[]}
@@ -347,15 +360,15 @@ function show(id){['setup','game','end','cur'].forEach(s=>$(s).classList.toggle(
 
 function setMode(m){
   mode=m;$('mSolo').setAttribute('aria-pressed',m==='solo');$('mTeam').setAttribute('aria-pressed',m!=='solo');
-  $('teamBox').classList.toggle('hide',m==='solo');drawTeams();
+  $('soloBox').classList.toggle('hide',m!=='solo');$('teamBox').classList.toggle('hide',m==='solo');drawTeams();
 }
 function drawTeams(){
   document.querySelectorAll('[data-n]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===nT));
-  $('teams').innerHTML=TC.slice(0,nT).map(t=>`<span><i class="dot" style="background:${t[1]}"></i>${t[0]}</span>`).join('');
+  $('teams').innerHTML=TC.slice(0,nT).map((t,i)=>`<label class="trow"><span class="dot" style="background:${t[1]}"></span><input data-i="${i}" value="${esc(tnames[i])}" maxlength="18" aria-label="Nome squadra ${i+1}" autocomplete="off"><button type="button" class="dice" data-dice="${i}" aria-label="Nome a caso per la squadra ${i+1}">🎲</button></label>`).join('');
 }
 function start(){
   timers.forEach(clearTimeout);timers=[];running=false;clearInterval(tick);
-  teams=mode==='solo'?[{n:'',c:'#ff7fa3'}]:TC.slice(0,nT).map(t=>({n:t[0],c:t[1]}));
+  teams=mode==='solo'?[{n:$('pname').value.trim(),c:'#ff7fa3'}]:TC.slice(0,nT).map((t,i)=>({n:(tnames[i]||'').trim()||t[0],c:t[1]}));
   teams.forEach(t=>Object.assign(t,{right:0,wrong:0,log:[],rem:TOT,out:false,all:false,left:0}));
   ti=0;pos=0;busy=false;order=Q.map((_,i)=>i).sort(()=>Math.random()-.5);
   $('game').classList.toggle('teammode',mode!=='solo');
@@ -467,7 +480,7 @@ function endSolo(){
   const t=teams[0],r=t.right;
   const lv=r>=20?['Maestria del gelato','Torre da record!']:r>=13?['Esperienza da gelateria','Coppa gigante!']:r>=7?['Apprendista del gelato','Bel cono!']:['Primo assaggio','Rigioca e sali di livello!'];
   $('dip').textContent='Livello: '+lv[0];
-  $('win').textContent=`${r} ${r===1?'pallina':'palline'}. ${lv[1]}`;
+  $('win').textContent=(t.n?t.n+': ':'')+`${r} ${r===1?'pallina':'palline'}. ${lv[1]}`;
   $('stats').innerHTML=`<div class="stat"><b>${r}</b>giuste</div><div class="stat"><b>${t.wrong}</b>sbagliate</div><div class="stat"><b>${prec(t)}%</b>precisione</div>`+(t.all?`<div class="stat"><b>${t.left} s</b>avanzati: tutte le domande fatte!</div>`:'');
   board.push(r);board.sort((a,b)=>b-a);const meI=board.indexOf(r);board=board.slice(0,10);saveLB();drawLB(meI);
   $('lbBox').classList.remove('hide');
@@ -476,7 +489,7 @@ function endSolo(){
 function endTeams(){
   const rk=[...teams].sort((a,b)=>b.right-a.right||a.wrong-b.wrong),top=rk.filter(t=>t.right===rk[0].right&&t.wrong===rk[0].wrong);
   $('dip').textContent='Sfida a squadre · scienza del gelato';
-  $('win').textContent=rk[0].right===0?'Nessuna pallina: rivincita?':top.length>1?`Pareggio tra ${top.map(t=>t.n).join(' e ')}!`:`Vince la squadra ${rk[0].n} con ${rk[0].right} ${rk[0].right===1?'pallina':'palline'}!`;
+  $('win').textContent=rk[0].right===0?'Nessuna pallina: rivincita?':top.length>1?`Pareggio tra ${top.map(t=>t.n).join(' e ')}!`:`Vince ${rk[0].n} con ${rk[0].right} ${rk[0].right===1?'pallina':'palline'}!`;
   $('stats').innerHTML=rk.map((t,i)=>`<div class="stat" style="border-color:${t.c}"><small>${i+1}° posto</small><b>${t.right}</b>${esc(t.n)}<small>${t.wrong} errori · ${prec(t)}%</small></div>`).join('');
   $('lbBox').classList.add('hide');
   $('rv').innerHTML=review();
@@ -487,12 +500,16 @@ function quit(){running=false;clearInterval(tick);timers.forEach(clearTimeout);t
 $('mSolo').addEventListener('click',()=>setMode('solo'));
 $('mTeam').addEventListener('click',()=>setMode('team'));
 document.querySelectorAll('[data-n]').forEach(b=>b.addEventListener('click',()=>{nT=+b.dataset.n;drawTeams()}));
+$('pdice').addEventListener('click',()=>{$('pname').value=funName($('pname').value)});
+$('teams').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!=null)tnames[+i]=e.target.value});
+$('teams').addEventListener('click',e=>{const b=e.target.closest('[data-dice]');if(!b)return;const i=+b.dataset.dice;tnames[i]=funName(tnames[i]);b.previousElementSibling.value=tnames[i]});
+document.querySelectorAll('#pname').forEach(x=>x.addEventListener('keydown',e=>{if(e.key==='Enter'){x.blur();start()}}));
 $('tgo').addEventListener('click',()=>{$('turn').classList.add('hide');countdown()});
 $('start').addEventListener('click',start);
 $('quit').addEventListener('click',quit);
 document.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('click',()=>{TOT=+b.dataset.d*1000;document.querySelectorAll('[data-d]').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('.dur').forEach(x=>x.textContent=b.dataset.d)}));
 $('ans').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)answer(+b.dataset.i)});
-$('again').addEventListener('click',()=>{showRec();show('setup')});
+$('again').addEventListener('click',()=>{$('pname').value='';showRec();show('setup')});
 $('clr').addEventListener('click',()=>{board=[];saveLB();drawLB(-1);showRec()});
 $('cards').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)c.classList.toggle('flip')});
 $('play').addEventListener('click',()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}showRec();show('setup')});
