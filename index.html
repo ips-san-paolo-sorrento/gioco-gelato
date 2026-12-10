@@ -52,6 +52,7 @@ button:focus-visible{outline:4px solid var(--mi);outline-offset:3px}
 @keyframes bob{50%{transform:translateY(-10px) rotate(-1.5deg)}}
 @media(max-width:720px){#setup{grid-template-columns:1fr}.cone{max-width:160px;order:-1}}
 </style>
+<div class="ctl"><button class="pill" id="mute" aria-pressed="false" aria-label="Musica attiva: tocca per disattivare">🔊</button><button class="pill hide" id="quit">Esci</button></div>
 <section id="setup">
   <div>
     <p class="f sub">Open Day · Istituto Polispecialistico San Paolo · Sorrento<br>Scienza e Cultura dell'Alimentazione</p>
@@ -138,16 +139,15 @@ button:focus-visible{outline:4px solid var(--mi);outline-offset:3px}
 .sc.new{animation:drop .45s cubic-bezier(.3,1.4,.5,1)}
 @keyframes drop{from{transform:translateY(-220px)}}
 .count{font-family:Fredoka,sans-serif;font-weight:700;font-size:clamp(44px,5vw,72px);line-height:1}
-.quit{position:fixed;bottom:12px;left:12px;z-index:5;font-size:15px;min-height:44px;padding:6px 16px;opacity:.75}
+.ctl{position:fixed;bottom:12px;left:12px;z-index:10;display:flex;gap:8px}.ctl .pill{font-size:18px;min-height:52px;padding:6px 16px;opacity:.85}#mute{font-size:24px;width:58px;padding:0}
 #game.teammode{grid-template-columns:200px minmax(0,1fr) 250px}
 .tcard .tn{white-space:normal!important;line-height:1.1;overflow-wrap:anywhere}
-@media(max-width:900px){.quit{bottom:auto;left:auto;top:10px;right:10px}#game.teammode{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.ctl{bottom:auto;left:auto;top:10px;right:10px}#setup,#end,#cur{padding-top:72px}#game.teammode{grid-template-columns:1fr 1fr}}
 @media(max-width:900px){#game{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;padding-top:60px}.mid{grid-column:1/-1;order:3}.side{flex-direction:row;justify-content:center}#melt{max-width:70px}.tower{display:none}.secs,.count{font-size:52px}}
 @media(max-width:900px){.teammode .side:last-child{grid-column:1/-1;order:2}.teammode .who{display:none!important}.tcard{padding:6px 10px}.tcard b{font-size:24px}}
 @media(max-width:620px){.qc{grid-template-columns:1fr;padding:16px}.ill{max-width:110px;justify-self:center}.ans{grid-template-columns:1fr}.ans button{min-height:58px}#qt{font-size:24px}}
 </style>
 <section id="game" class="hide">
-  <button class="pill quit" id="quit">Esci</button>
   <div class="side">
     <svg id="melt" viewBox="0 0 200 300" aria-hidden="true">
       <defs><clipPath id="mc"><rect id="mr" x="0" y="0" width="200" height="300"/></clipPath><pattern id="waf2" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="16" height="16" fill="#e6a85c"/><path d="M0 0H16M0 0V16" stroke="#b97a35" stroke-width="3"/></pattern></defs>
@@ -340,6 +340,40 @@ leaf:`<path d="M20 100Q20 24 100 20 98 98 20 100Z" fill="#8cc56a" ${S}/><path d=
 pot:`<rect x="20" y="52" width="80" height="48" rx="10" fill="#9aa5b1" ${S}/><path d="M12 56h96" ${S}/><path class="st" d="M44 40q-6-8 0-16t0-16M60 42q-6-8 0-16t0-16M76 40q-6-8 0-16t0-16" fill="none" stroke="#ff7fa3" stroke-width="4" stroke-linecap="round"/><path d="M28 104q32 10 64 0" stroke="#ff7a3d" stroke-width="5" fill="none"/>`,
 snow:`<path d="M6 104 48 30l22 36 14-20 30 58Z" fill="#8a6a55" ${S}/><path d="M36 52l12-22 12 20-6-2-6 6-6-6Z" fill="#fff"/><path d="M76 56l8-10 8 14-8-2Z" fill="#fff"/><path d="M50 104v-16a10 10 0 0 1 20 0v16Z" fill="#3a2014"/><circle class="b" cx="20" cy="40" r="3" fill="#fff"/><circle class="b" cx="96" cy="30" r="3" fill="#fff"/>`
 };
+const AU={ctx:null,m:null,on:true,timer:null,step:0,next:0};
+try{AU.on=localStorage.getItem('gelatoMuto')!=='1'}catch(e){}
+function actx(){
+  if(!AU.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AU.ctx=new C();AU.m=AU.ctx.createGain();AU.m.gain.value=AU.on?.9:0;AU.m.connect(AU.ctx.destination)}
+  if(AU.ctx.state==='suspended')AU.ctx.resume();return AU.ctx}
+const mf=n=>440*Math.pow(2,(n-69)/12);
+function tone(n,t,d,type,v){const c=AU.ctx;if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=mf(n);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AU.m);o.start(t);o.stop(t+d+.03)}
+// Melodia originale (Do maggiore, Do-Fa-La min-Sol), 4 battute in ottavi
+const MEL=[72,0,76,79,76,0,72,74, 77,77,76,74,72,0,69,0, 69,72,76,72,81,79,76,72, 74,76,74,71,67,0,0,0];
+const BAS=[48,55,48,55, 53,60,53,60, 45,52,45,52, 43,50,43,50];
+const STEP=60/138/2;
+function sched(){
+  const c=AU.ctx;if(!c)return;
+  while(AU.next<c.currentTime+.15){
+    const i=AU.step%32,t=AU.next;
+    if(MEL[i])tone(MEL[i],t,STEP*1.6,'square',.05);
+    if(i%2===0)tone(BAS[i/2],t,STEP*1.8,'triangle',.16);
+    if(i%2===1)tone(96,t,.03,'square',.012);
+    AU.step++;AU.next+=AU.fast?STEP*.78:STEP;
+  }
+}
+function musicOn(){const c=actx();if(!c||AU.timer)return;AU.step=0;AU.next=c.currentTime+.05;AU.timer=setInterval(sched,25);sched()}
+function musicOff(){clearInterval(AU.timer);AU.timer=null}
+function sfx(k){
+  const c=actx();if(!c)return;const t=c.currentTime+.01;
+  if(k==='ok'){tone(84,t,.12,'square',.07);tone(88,t+.08,.2,'square',.07)}
+  else if(k==='ko'){tone(50,t,.18,'sawtooth',.06);tone(45,t+.14,.3,'sawtooth',.06)}
+  else if(k==='beep'){tone(76,t,.12,'triangle',.18)}
+  else if(k==='go'){tone(84,t,.25,'triangle',.2)}
+  else if(k==='end'){[72,76,79,84].forEach((n,j)=>tone(n,t+j*.13,j===3?.6:.16,'square',.07));[48,55,60].forEach((n,j)=>tone(n,t+j*.13,.5,'triangle',.15))}
+}
+function drawMute(){const b=$('mute');b.textContent=AU.on?'🔊':'🔇';b.setAttribute('aria-pressed',!AU.on);b.setAttribute('aria-label',AU.on?'Musica attiva: tocca per disattivare':'Musica disattivata: tocca per attivare')}
+function toggleMute(){AU.on=!AU.on;try{localStorage.setItem('gelatoMuto',AU.on?'0':'1')}catch(e){}if(AU.ctx)AU.m.gain.setTargetAtTime(AU.on?.9:0,AU.ctx.currentTime,.03);drawMute()}
+document.addEventListener('visibilitychange',()=>{if(!AU.ctx)return;document.hidden?AU.ctx.suspend():AU.ctx.resume()});
 const COLS=['#ff8fb0','#a8d98a','#ffd84d','#f4e4c1','#8a5a3c','#b9e2f5','#c3a6f0'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -356,7 +390,7 @@ const saveLB=()=>{try{localStorage.setItem('gelatoPunteggi',JSON.stringify(board
 const later=(f,ms)=>timers.push(setTimeout(f,ms));
 const T=()=>teams[ti];
 function showRec(){$('rec').textContent=board.length?`Record su questa LIM (gioco singolo): ${board[0]} ${board[0]===1?'pallina':'palline'}`:''}
-function show(id){['setup','game','end','cur'].forEach(s=>$(s).classList.toggle('hide',s!==id));window.scrollTo(0,0)}
+function show(id){['setup','game','end','cur'].forEach(s=>$(s).classList.toggle('hide',s!==id));$('quit').classList.toggle('hide',id!=='game');window.scrollTo(0,0)}
 
 function setMode(m){
   mode=m;$('mSolo').setAttribute('aria-pressed',m==='solo');$('mTeam').setAttribute('aria-pressed',m!=='solo');
@@ -367,6 +401,7 @@ function drawTeams(){
   $('teams').innerHTML=TC.slice(0,nT).map((t,i)=>`<label class="trow"><span class="dot" style="background:${t[1]}"></span><input data-i="${i}" value="${esc(tnames[i])}" maxlength="18" aria-label="Nome squadra ${i+1}" autocomplete="off"><button type="button" class="dice" data-dice="${i}" aria-label="Nome a caso per la squadra ${i+1}">🎲</button></label>`).join('');
 }
 function start(){
+  actx();
   timers.forEach(clearTimeout);timers=[];running=false;clearInterval(tick);
   teams=mode==='solo'?[{n:$('pname').value.trim(),c:'#ff7fa3'}]:TC.slice(0,nT).map((t,i)=>({n:(tnames[i]||'').trim()||t[0],c:t[1]}));
   teams.forEach(t=>Object.assign(t,{right:0,wrong:0,log:[],rem:TOT,out:false,all:false,left:0}));
@@ -384,15 +419,15 @@ function start(){
 }
 function countdown(){
   const cd=$('cd'),n=$('cdn');cd.classList.remove('hide');let c=3;
-  const step=()=>{if(c===0){cd.classList.add('hide');go();return}n.textContent=c;n.style.animation='none';n.offsetWidth;n.style.animation='';c--;later(step,800)};step();
+  const step=()=>{if(c===0){cd.classList.add('hide');sfx('go');go();return}sfx('beep');n.textContent=c;n.style.animation='none';n.offsetWidth;n.style.animation='';c--;later(step,800)};step();
 }
 function setWho(){const t=T(),w=$('who');w.textContent=t.n;w.style.setProperty('--tc',t.c);w.classList.toggle('hide',!t.n);w.classList.remove('pop');w.offsetWidth;w.classList.add('pop')}
 function drawSide(){
   if(mode==='solo')return;
   $('tlist').innerHTML=teams.map((t,i)=>`<div class="tcard ${i===ti&&running?'on':''} ${t.out?'out':''}" style="--tc:${t.c}"><span class="dot" style="background:${t.c}"></span><span class="tn">${esc(t.n)}</span><b>${t.right}</b><small>${t.out?'tempo finito':Math.ceil(t.rem/1000)+' s'}</small></div>`).join('');
 }
-function clock(ms){const sec=Math.ceil(ms/1000);$('secs').textContent=sec;$('secs').classList.toggle('low',sec<=15&&ms>0);drawMelt(ms/TOT)}
-function go(){running=true;startTurn();clearInterval(tick);tick=setInterval(upd,100)}
+function clock(ms){const sec=Math.ceil(ms/1000);AU.fast=sec<=15&&ms>0;$('secs').textContent=sec;$('secs').classList.toggle('low',sec<=15&&ms>0);drawMelt(ms/TOT)}
+function go(){running=true;musicOn();startTurn();clearInterval(tick);tick=setInterval(upd,100)}
 function startTurn(){
   endT=performance.now()+T().rem;busy=false;
   $('ans').querySelectorAll('button').forEach(b=>b.disabled=false);
@@ -407,7 +442,7 @@ function timeUp(){
   busy=true;const t=T();t.out=true;t.rem=0;
   const q=Q[order[pos]];
   [...$('ans').children].forEach(b=>{b.disabled=true;b.classList.add(+b.dataset.i===q[4]?'ok':'dim')});
-  fly('Tempo!','var(--ko)');drawSide();later(next,1100);
+  sfx('ko');fly('Tempo!','var(--ko)');drawSide();later(next,1100);
 }
 function drawMelt(f){
   $('mr').setAttribute('y',36+(1-f)*130);
@@ -435,8 +470,8 @@ function answer(i){
   t.rem=Math.max(0,endT-performance.now());
   btns.forEach(b=>{const j=+b.dataset.i;b.disabled=true;if(j===q[4])b.classList.add('ok');else if(j===i)b.classList.add('ko');else b.classList.add('dim')});
   t.log.push({q:order[pos],i,ok});
-  if(ok){t.right++;$('cnt').textContent=t.right;$('cntl').textContent=t.right===1?'pallina':'palline';if(mode==='solo')addScoop();fly('+1','var(--ok)')}
-  else{t.wrong++;t.rem=Math.max(0,t.rem-PEN);if(t.rem<=0)t.out=true;fly('−3 s','var(--ko)');const qc=$('qc');qc.classList.remove('in','shake');qc.offsetWidth;qc.classList.add('shake')}
+  if(ok){sfx('ok');t.right++;$('cnt').textContent=t.right;$('cntl').textContent=t.right===1?'pallina':'palline';if(mode==='solo')addScoop();fly('+1','var(--ok)')}
+  else{sfx('ko');t.wrong++;t.rem=Math.max(0,t.rem-PEN);if(t.rem<=0)t.out=true;fly('−3 s','var(--ko)');const qc=$('qc');qc.classList.remove('in','shake');qc.offsetWidth;qc.classList.add('shake')}
   clock(t.rem);drawSide();
   later(next,ok?650:1100);
 }
@@ -464,6 +499,7 @@ function renderCur(){
 }
 function route(){if(location.hash==='#curiosita'&&!running){renderCur();show('cur')}}
 function finish(all){
+  musicOff();sfx('end');
   running=false;clearInterval(tick);timers.forEach(clearTimeout);timers=[];
   teams.forEach(t=>{t.all=all;t.left=Math.ceil(t.rem/1000)});
   if(mode==='solo')endSolo();else endTeams();
@@ -495,7 +531,7 @@ function endTeams(){
   $('rv').innerHTML=review();
 }
 function drawLB(me){$('lb').innerHTML=board.length?board.map((s,i)=>`<li class="${i===me?'me':''}">${s} ${s===1?'pallina':'palline'}${i===me?' ← ora':''}</li>`).join(''):'<li>Ancora nessun punteggio</li>'}
-function quit(){running=false;clearInterval(tick);timers.forEach(clearTimeout);timers=[];$('turn').classList.add('hide');$('cd').classList.add('hide');showRec();show('setup')}
+function quit(){musicOff();running=false;clearInterval(tick);timers.forEach(clearTimeout);timers=[];$('turn').classList.add('hide');$('cd').classList.add('hide');showRec();show('setup')}
 
 $('mSolo').addEventListener('click',()=>setMode('solo'));
 $('mTeam').addEventListener('click',()=>setMode('team'));
@@ -507,6 +543,7 @@ document.querySelectorAll('#pname').forEach(x=>x.addEventListener('keydown',e=>{
 $('tgo').addEventListener('click',()=>{$('turn').classList.add('hide');countdown()});
 $('start').addEventListener('click',start);
 $('quit').addEventListener('click',quit);
+$('mute').addEventListener('click',toggleMute);
 document.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('click',()=>{TOT=+b.dataset.d*1000;document.querySelectorAll('[data-d]').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('.dur').forEach(x=>x.textContent=b.dataset.d)}));
 $('ans').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)answer(+b.dataset.i)});
 $('again').addEventListener('click',()=>{$('pname').value='';showRec();show('setup')});
@@ -514,7 +551,7 @@ $('clr').addEventListener('click',()=>{board=[];saveLB();drawLB(-1);showRec()});
 $('cards').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)c.classList.toggle('flip')});
 $('play').addEventListener('click',()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}showRec();show('setup')});
 window.addEventListener('hashchange',route);
-drawTeams();showRec();route();
+drawTeams();showRec();drawMute();route();
 }
 </script>
 </body></html>
